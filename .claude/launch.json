@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-client",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "src/front/web-client", "start"],
+      "port": 44026,
+      "url": "https://localhost:44026"
+    }
+  ]
+}

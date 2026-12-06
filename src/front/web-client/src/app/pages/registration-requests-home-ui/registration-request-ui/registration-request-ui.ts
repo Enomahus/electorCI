@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { filter, take } from 'rxjs';
@@ -24,6 +25,8 @@ import { DistrictTreeHelperService } from '../../../services/district-tree-helpe
 import {
   BasicCitizenModel,
   GetRegistrationRequestResponse,
+  RegistrationRequestDocumentModel,
+  RegistrationRequestDocumentType,
   RegistrationRequestModel,
   RegistrationStatus,
 } from '../../../services/nswag/api-nswag-client';
@@ -32,6 +35,7 @@ import { LoaderUi } from '../../../shared/loader/loader';
 import { SearchOrCreateCitizenUi } from '../../../shared/search-or-create-citizen-ui/search-or-create-citizen-ui';
 import { StickyButtonsContainerComponent } from '../../../shared/sticky-buttons-container/sticky-buttons-container.component';
 import { UploadMultipleUi } from '../../../shared/upload-multiple-ui/upload-multiple-ui';
+import { RegistrationRequestDecisionDialogUi } from '../update-registration-request-ui/registration-request-decision-dialog/registration-request-decision-dialog';
 import {
   allGenders,
   allMaritalStatus,
@@ -75,6 +79,7 @@ export class RegistrationRequestUi implements OnInit, OnChanges {
   private readonly breadcrumbService = inject(BreadcrumbService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
   private readonly nodes$ = toObservable(this.store.nodesData);
 
   isSaving = input<boolean>(false);
@@ -89,6 +94,8 @@ export class RegistrationRequestUi implements OnInit, OnChanges {
     photos: File[];
   }>();
   goBack = output<void>();
+  approve = output<void>();
+  reject = output<string>();
 
   isLoading = signal<boolean>(false);
   form = signal<RegistrationRequestForm>(createRegistrationRequestForm());
@@ -129,7 +136,9 @@ export class RegistrationRequestUi implements OnInit, OnChanges {
 
   isSaveDisabled(): boolean {
     return (
-      this.form().invalid || this.fatherSearchCreateForm.invalid || this.motherSearchCreateForm.invalid
+      this.form().invalid ||
+      this.fatherSearchCreateForm.invalid ||
+      this.motherSearchCreateForm.invalid
     );
   }
 
@@ -149,13 +158,31 @@ export class RegistrationRequestUi implements OnInit, OnChanges {
   isMunicipalityDisabled = computed(() => this.selectedDepartmentId() == null);
   isVotingLocationDisabled = computed(() => this.selectedMunicipalityId() == null);
 
+  // The requester can only edit their own request, and only while it is still "toBeProcessed".
+  // An agent/admin reviewing someone else's request only gets approve/reject, never edit access.
+  isOwnRequest = computed(
+    () => this.registrationRequest()?.authorId === this.authService.getCurrentUserId(),
+  );
+  canEditRequest = computed(() => this.selectedStatus() === 'toBeProcessed' && this.isOwnRequest());
+  isReadOnlyReview = computed(() => this.isEditMode() && !this.canEditRequest());
+
   constructor() {
     // With reactive forms, the disabled state must live on the FormControl, not on a [disabled] binding.
     effect(() => {
+      if (this.isReadOnlyReview()) return;
       const residence = this.residenceForm().controls;
       this.setControlDisabled(residence.departmentId, this.isDepartmentDisabled());
       this.setControlDisabled(residence.municipalityId, this.isMunicipalityDisabled());
       this.setControlDisabled(residence.vottingLocationId, this.isVotingLocationDisabled());
+    });
+
+    // Review mode (agent/admin, or an elector's already-processed request): the form only
+    // ever needs to go from its default enabled state to read-only, never back.
+    effect(() => {
+      if (!this.isReadOnlyReview()) return;
+      this.form().disable({ emitEvent: false });
+      this.fatherSearchCreateForm.disable({ emitEvent: false });
+      this.motherSearchCreateForm.disable({ emitEvent: false });
     });
   }
 
@@ -194,6 +221,8 @@ export class RegistrationRequestUi implements OnInit, OnChanges {
       this.motherSearchCreateForm,
       this.citizenForm().controls.motherId,
     );
+
+    this.applyExistingRegistrationRequest();
   }
 
   /**
@@ -247,6 +276,73 @@ export class RegistrationRequestUi implements OnInit, OnChanges {
         )
         .subscribe(() => this.initializeResidenceFromDistrict(prefill.districtId!));
     }
+  }
+
+  private applyExistingRegistrationRequest(): void {
+    if (!this.isEditMode()) return;
+
+    const registrationRequest = this.registrationRequest();
+    if (!registrationRequest) return;
+
+    this.form().controls.id.setValue(registrationRequest.id);
+
+    this.requestForm().patchValue({
+      requestType: registrationRequest.requestType,
+      comment: registrationRequest.comment,
+    });
+
+    const citizen = registrationRequest.citizen;
+    if (citizen) {
+      this.citizenForm().patchValue({
+        ...citizen,
+        birthDate: citizen.birthDate ? new Date(citizen.birthDate) : undefined,
+      });
+
+      this.applyExistingParent(this.fatherSearchCreateForm, citizen.fatherId);
+      this.applyExistingParent(this.motherSearchCreateForm, citizen.motherId);
+    }
+
+    this.applyExistingDocuments(registrationRequest.requestDocuments ?? []);
+
+    if (registrationRequest.districtId) {
+      this.nodes$
+        .pipe(
+          filter((nodes) => nodes.length > 0),
+          take(1),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => this.initializeResidenceFromDistrict(registrationRequest.districtId!));
+    }
+  }
+
+  // The sync set up in syncParentSearchCreateForm() picks this up and mirrors it onto
+  // citizenForm().fatherId/motherId, so there is nothing else to patch here.
+  private applyExistingParent(
+    searchCreateForm: SearchCreateCitizenForm,
+    citizenId: string | undefined,
+  ): void {
+    if (!citizenId) return;
+    searchCreateForm.controls.isNewCitizen.setValue(false);
+    searchCreateForm.controls.citizenId.setValue(citizenId);
+  }
+
+  private applyExistingDocuments(documents: RegistrationRequestDocumentModel[]): void {
+    const idsByType = (type: RegistrationRequestDocumentType): string[] =>
+      documents
+        .filter((document) => document.documentType === type && document.documentId)
+        .map((document) => document.documentId!);
+
+    this.requestDocumentsForm().patchValue({
+      identityDocAttachments: {
+        distantFileIds: idsByType('identityDocumentOrNationalCertificate'),
+      },
+      residenceCertificateAttachments: {
+        distantFileIds: idsByType('residenceCertificate'),
+      },
+      photoAttachments: {
+        distantFileIds: idsByType('passportPhoto'),
+      },
+    });
   }
 
   onRegionChange(regionId: number | null): void {
@@ -390,6 +486,26 @@ export class RegistrationRequestUi implements OnInit, OnChanges {
 
   cancel(): void {
     this.goBack.emit();
+  }
+
+  onApproveClick(): void {
+    this.dialog
+      .open(RegistrationRequestDecisionDialogUi, { width: '480px', data: { action: 'approved' } })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed === undefined) return;
+        this.approve.emit();
+      });
+  }
+
+  onRejectClick(): void {
+    this.dialog
+      .open(RegistrationRequestDecisionDialogUi, { width: '480px', data: { action: 'rejected' } })
+      .afterClosed()
+      .subscribe((comment) => {
+        if (comment === undefined) return;
+        this.reject.emit(comment);
+      });
   }
 
   setBreadcrums(): void {

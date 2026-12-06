@@ -34,7 +34,7 @@ import { AbstractRegistrationRequestsUi } from '../genric-registration-requests-
 export class RegistrationRequestsForAdminUi extends AbstractRegistrationRequestsUi<GetRegistrationRequestsForAdminResponse> {
   protected override apiService = inject(RegistrationRequestsForAdminApiService);
   protected override titleKey = 'registrationRequests.titleForAdmin';
-  protected override editPermissionKey = 'updateRegistrationRequestForAdmin' as AppPermission;
+  protected override editPermissionKey = 'updateRegistrationRequest' as AppPermission;
   protected override createPermissionKey = 'createRegistrationRequestForAdmin' as AppPermission;
   protected override deletePermissionKey = 'deleteRegistrationRequestForAdmin' as AppPermission;
   protected override routePrefix = 'registration-requests-for-admin';

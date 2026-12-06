@@ -1146,33 +1146,44 @@ export class ServerClient extends CustomApiClient {
     }
 
     /**
-     * Met à jour le status d'une demande.
+     * Met à jour une demande d'enrôlement.
+     * @param registrationRequestJson (optional) 
+     * @param identityDocument (optional) 
+     * @param photo (optional) 
+     * @param residenceCertificate (optional) 
      */
-    triggerActionOnRegistrationRequest(id: string, command: TriggerActionOnRegistrationRequestCommand): Observable<ResultOfGuid> {
-        let url_ = this.baseUrl + "/registration-requests/{Id}/trigger-action";
+    updateRegistrationRequest(id: string, registrationRequestJson: RegistrationRequestModel | null | undefined, identityDocument: FileParameter[] | null | undefined, photo: FileParameter[] | null | undefined, residenceCertificate: FileParameter[] | null | undefined): Observable<ResultOfGuid> {
+        let url_ = this.baseUrl + "/registration-requests/{id}";
         if (id === undefined || id === null)
             throw new globalThis.Error("The parameter 'id' must be defined.");
         url_ = url_.replace("{id}", encodeURIComponent("" + id));
         url_ = url_.replace(/[?&]$/, "");
 
-        const content_ = this.customStringify(command);
+        const content_ = new FormData();
+        if (registrationRequestJson !== null && registrationRequestJson !== undefined)
+            content_.append("RegistrationRequestJson", JSON.stringify(registrationRequestJson));
+        if (identityDocument !== null && identityDocument !== undefined)
+            identityDocument.forEach(item_ => content_.append("IdentityDocument", item_.data, item_.fileName ? item_.fileName : "IdentityDocument") );
+        if (photo !== null && photo !== undefined)
+            photo.forEach(item_ => content_.append("Photo", item_.data, item_.fileName ? item_.fileName : "Photo") );
+        if (residenceCertificate !== null && residenceCertificate !== undefined)
+            residenceCertificate.forEach(item_ => content_.append("ResidenceCertificate", item_.data, item_.fileName ? item_.fileName : "ResidenceCertificate") );
 
         let options_ : any = {
             body: content_,
             observe: "response",
             responseType: "blob",
             headers: new HttpHeaders({
-                "Content-Type": "application/json",
                 "Accept": "application/json"
             })
         };
 
         return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
-            return this.processTriggerActionOnRegistrationRequest(response_);
+            return this.processUpdateRegistrationRequest(response_);
         })).pipe(_observableCatch((response_: any) => {
             if (response_ instanceof HttpResponseBase) {
                 try {
-                    return this.processTriggerActionOnRegistrationRequest(response_ as any);
+                    return this.processUpdateRegistrationRequest(response_ as any);
                 } catch (e) {
                     return _observableThrow(e) as any as Observable<ResultOfGuid>;
                 }
@@ -1181,7 +1192,7 @@ export class ServerClient extends CustomApiClient {
         }));
     }
 
-    protected processTriggerActionOnRegistrationRequest(response: HttpResponseBase): Observable<ResultOfGuid> {
+    protected processUpdateRegistrationRequest(response: HttpResponseBase): Observable<ResultOfGuid> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -1359,6 +1370,87 @@ export class ServerClient extends CustomApiClient {
             let result403: any = null;
             result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ResultOfError;
             return throwException("A server side error occurred.", status, _responseText, _headers, result403);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Met à jour le status d'une demande.
+     */
+    triggerActionOnRegistrationRequest(id: string, command: TriggerActionOnRegistrationRequestCommand): Observable<ResultOfGuid> {
+        let url_ = this.baseUrl + "/registration-requests/{Id}/trigger-action";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = this.customStringify(command);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processTriggerActionOnRegistrationRequest(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processTriggerActionOnRegistrationRequest(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ResultOfGuid>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ResultOfGuid>;
+        }));
+    }
+
+    protected processTriggerActionOnRegistrationRequest(response: HttpResponseBase): Observable<ResultOfGuid> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ResultOfGuid;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ResultOfError;
+            return throwException("A server side error occurred.", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ResultOfError;
+            return throwException("A server side error occurred.", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 403) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result403: any = null;
+            result403 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ResultOfError;
+            return throwException("A server side error occurred.", status, _responseText, _headers, result403);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ResultOfError;
+            return throwException("A server side error occurred.", status, _responseText, _headers, result404);
             }));
         } else if (status !== 200 && status !== 204) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -3245,18 +3337,6 @@ export interface AuthenticateCommand {
     password?: string | undefined;
 }
 
-export interface TriggerActionOnRegistrationRequestCommand {
-    requestId?: string;
-    newStatus?: RegistrationStatus;
-    comment?: string | undefined;
-}
-
-export type RegistrationStatus = "draft" | "toBeProcessed" | "approved" | "rejected";
-
-export interface ResultOfGetRegistrationRequestResponse extends Result {
-    data?: GetRegistrationRequestResponse | undefined;
-}
-
 export interface RegistrationRequestModel {
     id?: string | undefined;
     reference?: string;
@@ -3269,23 +3349,6 @@ export interface RegistrationRequestModel {
     photoIds?: string[] | undefined;
     residenceCertificateIds?: string[] | undefined;
 }
-
-export interface GetRegistrationRequestResponse extends RegistrationRequestModel {
-    submittedAt?: string;
-    status?: RegistrationStatus;
-    districtName?: string;
-    authorId?: string | undefined;
-    requestDocuments?: RegistrationRequestDocumentModel[];
-}
-
-export interface RegistrationRequestDocumentModel {
-    id?: string;
-    documentId?: string | undefined;
-    registrationRequestId?: string;
-    documentType?: RegistrationRequestDocumentType;
-}
-
-export type RegistrationRequestDocumentType = "passportPhoto" | "residenceCertificate" | "identityDocumentOrNationalCertificate";
 
 export interface CitizenModel {
     gender?: Gender;
@@ -3332,6 +3395,35 @@ export interface ElectorModel {
 export type ElectorStatus = "active" | "inactive";
 
 export type RegistrationRequestType = "registrationRequest" | "registrationDataUpdate";
+
+export interface TriggerActionOnRegistrationRequestCommand {
+    requestId?: string;
+    newStatus?: RegistrationStatus;
+    comment?: string | undefined;
+}
+
+export type RegistrationStatus = "draft" | "toBeProcessed" | "approved" | "rejected";
+
+export interface ResultOfGetRegistrationRequestResponse extends Result {
+    data?: GetRegistrationRequestResponse | undefined;
+}
+
+export interface GetRegistrationRequestResponse extends RegistrationRequestModel {
+    submittedAt?: string;
+    status?: RegistrationStatus;
+    districtName?: string;
+    authorId?: string | undefined;
+    requestDocuments?: RegistrationRequestDocumentModel[];
+}
+
+export interface RegistrationRequestDocumentModel {
+    id?: string;
+    documentId?: string | undefined;
+    registrationRequestId?: string;
+    documentType?: RegistrationRequestDocumentType;
+}
+
+export type RegistrationRequestDocumentType = "passportPhoto" | "residenceCertificate" | "identityDocumentOrNationalCertificate";
 
 export interface ResultOfGridDataResponseOfGetRegistrationRequestsResponse extends Result {
     data?: GridDataResponseOfGetRegistrationRequestsResponse | undefined;

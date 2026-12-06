@@ -1,0 +1,14 @@
+.btn-approve {
+  background-color: var(--color-success, #2e7d32);
+  color: var(--color-on-success, #fff);
+}
+
+.btn-reject {
+  background-color: var(--color-error);
+  color: var(--color-on-error);
+}
+
+textarea {
+  width: 100%;
+  min-height: 80px;
+}

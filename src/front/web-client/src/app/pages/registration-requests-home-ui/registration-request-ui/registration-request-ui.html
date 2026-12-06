@@ -394,7 +394,7 @@
             <app-search-or-create-citizen-ui
               [form]="fatherSearchCreateForm"
               [gender]="masculineGender!"
-              [canChangeCitizen]="canChangeCitizen()"
+              [canChangeCitizen]="canChangeCitizen() && !isReadOnlyReview()"
             ></app-search-or-create-citizen-ui>
             @if (
               citizenForm().controls.fatherId.touched && citizenForm().controls.fatherId.errors
@@ -411,7 +411,7 @@
             <app-search-or-create-citizen-ui
               [form]="motherSearchCreateForm"
               [gender]="feminineGender!"
-              [canChangeCitizen]="canChangeCitizen()"
+              [canChangeCitizen]="canChangeCitizen() && !isReadOnlyReview()"
             ></app-search-or-create-citizen-ui>
             @if (
               citizenForm().controls.motherId.touched && citizenForm().controls.motherId.errors
@@ -493,40 +493,42 @@
       {{ 'global.back' | translate }}
     </button>
   } @else {
-    @if (selectedStatus() === 'toBeProcessed') {
-      <ng-container *appHasPermission="'updateRegistrationRequest'">
-        <div class="tab-action-left">
+    <div class="tab-action-left">
+      @if (selectedStatus() === 'toBeProcessed' && isOwnRequest()) {
+        <ng-container *appHasPermission="'updateRegistrationRequest'">
           <button type="submit" [disabled]="isSaving()" class="btn primary" (click)="onSave()">
             {{ 'global.save' | translate }}
             @if (isSaving()) {
               <app-loader-ui></app-loader-ui>
             }
           </button>
-          <button type="button" class="btn outline outline-primary" (click)="cancel()">
-            {{ 'global.back' | translate }}
-          </button>
-        </div>
-        <div class="tab-action-center">
-          <button
-            [disabled]="form().invalid || isSaving()"
-            type="button"
-            class="btn secondary center"
-          >
-            {{ 'registrationRequest.submitRequest' | translate }}
-          </button>
-          @if (selectedStatus() !== 'rejected') {
-            <button type="button" class="btn warning left">
-              {{ 'registrationRequest.cancelRequest' | translate }}
-            </button>
-          }
-        </div>
-      </ng-container>
+        </ng-container>
+      }
+      <button type="button" class="btn outline outline-primary" (click)="cancel()">
+        {{ 'global.back' | translate }}
+      </button>
+    </div>
 
+    @if (selectedStatus() === 'toBeProcessed') {
       <ng-container *appHasPermission="'triggerActionOnRegistrationRequest'">
         <div class="tab-action-center">
-          <button type="button" class="btn success">
+          <button
+            type="button"
+            class="btn success"
+            [disabled]="isSaving()"
+            (click)="onApproveClick()"
+          >
             <i class="ph ph-check-circle"></i>
             {{ 'registrationRequest.approve' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn warning"
+            [disabled]="isSaving()"
+            (click)="onRejectClick()"
+          >
+            <i class="ph ph-x-circle"></i>
+            {{ 'registrationRequest.reject' | translate }}
           </button>
         </div>
       </ng-container>

@@ -28,8 +28,27 @@ export class RegistrationRequestsApiService extends ApiBaseService {
       .createRegistrationRequest(
         registrationRequestJson,
         IdentityDocument,
-        residenceCertificate,
         photo,
+        residenceCertificate,
+      )
+      .pipe(this.handleResult(options));
+  }
+
+  updateRegistrationRequest(
+    id: string,
+    registrationRequestJson: RegistrationRequestModel,
+    IdentityDocument: FileParameter[],
+    residenceCertificate: FileParameter[],
+    photo: FileParameter[],
+    options: ApiToastOptions = {},
+  ): Observable<ResultOfGuid> {
+    return this.apiClient
+      .updateRegistrationRequest(
+        id,
+        registrationRequestJson,
+        IdentityDocument,
+        photo,
+        residenceCertificate,
       )
       .pipe(this.handleResult(options));
   }

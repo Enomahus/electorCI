@@ -93,7 +93,8 @@
     "emailUnique": "Cet e-mail existe déjà. Merci d'utiliser un autre e-mail",
     "employeeNumberUnique": "Ce numéro matricule existe déjà.",
     "phoneInvalid": "Le numéro de téléphone n'est pas au bon format",
-    "requireEmployeeNumber": "Le numéro matricule est requis pour ce rôle"
+    "requireEmployeeNumber": "Le numéro matricule est requis pour ce rôle",
+    "maxLength": "Doit contenir au maximum {{max}} caractères"
   },
   "errors": {
     "backendCodes": {
@@ -320,9 +321,22 @@
   "registrationRequest": {
     "title": "Créer une demande",
     "approve": "Approuver",
+    "reject": "Rejeter",
     "cancelRequest": "Annuler la demande",
     "submitRequest": "Soumettre la demande",
     "newRegistrationRequestTitle": "Nouvelle demande d'inscription",
+    "confirmApproveTitle": "Confirmer l'approbation",
+    "confirmApproveMessage": "Voulez-vous approuver cette demande d'inscription ? Un électeur sera créé et activé.",
+    "confirmRejectTitle": "Rejeter la demande",
+    "confirmRejectMessage": "Merci de préciser le motif du rejet de cette demande.",
+    "rejectionReason": "Motif du rejet",
+    "updateSuccessMsg": "La demande d'inscription a été mise à jour avec succès",
+    "updateErrorMsg": "Une erreur est survenue lors de la mise à jour de la demande d'inscription",
+    "approveSuccessMsg": "La demande d'inscription a été approuvée avec succès",
+    "approveErrorMsg": "Une erreur est survenue lors de l'approbation de la demande d'inscription",
+    "rejectSuccessMsg": "La demande d'inscription a été rejetée avec succès",
+    "rejectErrorMsg": "Une erreur est survenue lors du rejet de la demande d'inscription",
+    "loadErrorMsg": "Une erreur est survenue lors du chargement de la demande d'inscription",
     "requestDetails": "Détails de la demande d'inscription",
     "supportingDocuments": "Documents justificatifs",
     "citizenInformation": "Informations du citoyen",

@@ -1,0 +1,44 @@
+<h2 mat-dialog-title>
+  {{
+    (isRejection
+      ? 'registrationRequest.confirmRejectTitle'
+      : 'registrationRequest.confirmApproveTitle'
+    ) | translate
+  }}
+</h2>
+<div mat-dialog-content>
+  <p>
+    {{
+      (isRejection
+        ? 'registrationRequest.confirmRejectMessage'
+        : 'registrationRequest.confirmApproveMessage'
+      ) | translate
+    }}
+  </p>
+
+  <div class="input-block" [class.required]="isRejection">
+    <label for="decision-comment">{{ 'registrationRequest.rejectionReason' | translate }}</label>
+    <textarea id="decision-comment" [formControl]="comment"></textarea>
+    @if (comment.touched && comment.errors) {
+      <ul class="form-error">
+        @if (comment.errors['required']) {
+          <li>{{ 'formError.required' | translate }}</li>
+        }
+        @if (comment.errors['maxlength']) {
+          <li>{{ 'formError.maxLength' | translate: { max: 500 } }}</li>
+        }
+      </ul>
+    }
+  </div>
+</div>
+<div mat-dialog-actions align="center">
+  <button mat-button (click)="onCancel()">{{ 'global.cancel' | translate }}</button>
+  <button
+    mat-flat-button
+    [class.btn-approve]="!isRejection"
+    [class.btn-reject]="isRejection"
+    (click)="onConfirm()"
+  >
+    {{ (isRejection ? 'registrationRequest.reject' : 'registrationRequest.approve') | translate }}
+  </button>
+</div>

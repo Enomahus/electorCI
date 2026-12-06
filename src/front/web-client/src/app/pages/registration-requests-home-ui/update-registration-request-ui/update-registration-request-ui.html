@@ -1,0 +1,24 @@
+@if (isLoading()) {
+  <div class="loading-container">
+    <app-loader-ui></app-loader-ui>
+  </div>
+} @else if (hasError() || !registrationRequest()) {
+  <div class="error-container">
+    <p>{{ 'registrationRequest.loadErrorMsg' | translate }}</p>
+    <button type="button" class="btn outline outline-primary" (click)="goBack()">
+      {{ 'global.back' | translate }}
+    </button>
+  </div>
+} @else {
+  <h1>{{ 'breadcrumb.registrationRequestEdit' | translate }}</h1>
+  <app-registration-request-ui
+    [isSaving]="isSaving()"
+    [isEditMode]="true"
+    [selectedStatus]="registrationRequest()!.status ?? null"
+    [registrationRequest]="registrationRequest()"
+    (save)="saveUpdatedRequest($event)"
+    (approve)="onApprove()"
+    (reject)="onReject($event)"
+    (goBack)="goBack()"
+  ></app-registration-request-ui>
+}
